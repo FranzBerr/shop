@@ -4,6 +4,11 @@ http://localhost:8080/h2-console
 
 http://localhost:8080/swagger-ui/index.html
 
+
+Für Github:
+Udemy: Java Spring Boot Microservices eCommerce Project Masterclass
+Url: https://www.udemy.com/course/java-spring-boot-microservices-with-spring-cloud-k8s-docker/
+Github: https://github.com/EmbarkXOfficial/ecom-microservices
 ```json
 {
 "firstName": "Franz",

@@ -4,7 +4,6 @@ import bcs.com.shop.users.domain.Address;
 import bcs.com.shop.users.domain.User;
 import bcs.com.shop.users.dto.AddressRequest;
 import bcs.com.shop.users.dto.UserRequest;
-import bcs.com.shop.users.mapper.AddressMapper;
 import bcs.com.shop.users.mapper.UserMapper;
 import bcs.com.shop.users.repository.UserRepository;
 import bcs.com.shop.users.service.impl.UserServiceImpl;
