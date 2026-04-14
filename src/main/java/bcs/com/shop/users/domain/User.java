@@ -19,16 +19,16 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 30, nullable = true)
+    @Column(length = 30)
     private String firstName;
 
-    @Column(length = 30, nullable = true)
+    @Column(length = 30)
     private String lastName;
 
-    @Column(length = 30, nullable = true)
+    @Column(length = 30)
     private String email;
 
-    @Column(length = 30, nullable = true)
+    @Column(length = 30)
     private String phone;
 
     @Builder.Default
