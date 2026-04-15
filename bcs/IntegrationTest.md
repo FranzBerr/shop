@@ -13,6 +13,41 @@ Beide Tests sind:
 * mit realen MapStruct‑Implementierungen
 * 100 % kompatibel mit deinem Code
 
+## File structure
+### 🟩 1. src/main/java – Produktivcode
+```bash
+  bcs/com/shop
+  └── users
+  ├── controller
+  │     └── UserController.java
+  │
+  ├── service
+  │     ├── UserService.java
+  │     └── impl
+  │           └── UserServiceImpl.java
+  │
+  ├── repository
+  │     └── UserRepository.java
+  │
+  ├── mapper
+  │     ├── AddressMapper.java
+  │     └── UserMapper.java
+  │
+  ├── domain
+  │     ├── User.java
+  │     ├── Address.java
+  │     └── UserRole.java
+  │
+  ├── dto
+  │     ├── UserRequest.java
+  │     ├── UserResponse.java
+  │     ├── AddressRequest.java
+  │     └── AddressDto.java
+  │
+  └── exception
+  ├── GlobalExceptionHandler.java
+  └── ApiError.java
+```
 ## 🟩 1. AddressMapperTest
 Testet:
 ✔ Create‑Mapping
@@ -74,6 +109,35 @@ class AddressMapperTest {
     }
 }
 ```
+### 🟦 2. src/main/resources – Konfiguration
+```bash
+src/main/resources
+├── application.yaml
+├── schema.sql        (optional)
+└── data.sql          (optional)
+```
+### 🟧 3. src/test/java – Tests für Mapper + Service
+```bash
+src/test/java/bcs/com/shop/users
+├── mapper
+│     └── AddressMapperTest.java
+│
+└── service
+      └── UserServiceImplTest.java
+```
+### 🟨 4. target – Build Output (wichtig für MapStruct)
+```bash
+target
+├── classes
+│     └── bcs/com/shop/users/...
+│
+└── generated-sources
+      └── annotations
+            └── bcs/com/shop/users/mapper
+                  ├── AddressMapperImpl.java
+                  └── UserMapperImpl.java
+```
+
 ##🟩 2. UserServiceImplTest
 
 Testet:
@@ -227,3 +291,94 @@ Mit diesen Tests hast du:
 * Testcontainers für echte DB‑Integration
 * Coverage‑Report (JaCoCo)
 * Sag einfach Bescheid.
+* 
+# Frage: wie wird der mapper test ausgeführt?
+Gute Frage, Franz — der Mapper‑Test wird ganz normal über JUnit ausgeführt, aber mit einer Besonderheit:
+
+👉 MapStruct generiert die Implementierung erst beim Maven‑Build (mvn clean compile)  
+👉 Der Test lädt dann die generierte Klasse (AddressMapperImpl, UserMapperImpl) über
+Mappers.getMapper(...)
+
+Ich zeige dir exakt, wie der Test ausgeführt wird, was technisch passiert, und wie du ihn startest.
+
+## 🟩 1. Wie der Mapper‑Test technisch ausgeführt wird
+
+Wenn du diesen Test hast:
+```Java
+private final AddressMapper mapper = Mappers.getMapper(AddressMapper.class);
+```
+
+passiert Folgendes:
+
+1. MapStruct generiert beim Build  
+    target/generated-sources/annotations/.../AddressMapperImpl.java
+2. JUnit startet den Test
+3. Mappers.getMapper(AddressMapper.class)  
+    → lädt automatisch die generierte Klasse  
+    → new AddressMapperImpl()
+4. Der Test ruft echte Methoden auf:
+* toEntity()
+* updateAddressFromRequest()
+* toDto()
+
+Es ist ein echter Integrationstest des Mappers, kein Mocking.
+
+## 🟦 2. Wie du den Mapper‑Test ausführst
+A.) IntelliJ / Eclipse / VS Code
+
+Rechtsklick auf die Testklasse:
+```Code
+AddressMapperTest.java → Run 'AddressMapperTest'
+```
+oder auf die Methode:
+```Code
+testPartialUpdate() → Run
+```
+B.) Maven (Konsole)
+
+Alle Tests:
+```ode
+mvn test
+```
+
+Nur Mapper‑Tests:
+```jsunicoderegexp
+mvn -Dtest=AddressMapperTest test
+```
+Nur Service‑Tests:
+```Code
+mvn -Dtest=UserServiceImplTest test
+```
+### 🟧 3. Wichtig: MapStruct muss vorher generiert haben
+
+Wenn du vorher nicht kompiliert hast, existiert die Datei nicht:
+
+```Code
+target/generated-sources/annotations/.../AddressMapperImpl.java
+```
+Dann schlägt der Test fehl.
+
+Darum vorher:
+```Code
+mvn clean compile
+```
+## 🟩 4. Wie du sicherstellst, dass MapStruct läuft
+
+Nach dem Build:
+```Code
+target/generated-sources/annotations/bcs/com/shop/users/mapper/
+    ├── AddressMapperImpl.java
+    └── UserMapperImpl.java
+```
+
+Wenn diese Dateien da sind → alles gut.
+### 🟦 5. Warum Mapper‑Tests so wichtig sind
+
+Sie decken ab:
+* Null‑Ignore funktioniert
+* Partial Update überschreibt keine Felder
+* Address wird korrekt rekursiv gemappt
+* DTO → Entity → DTO roundtrip ist stabil
+* Keine NPEs bei optionalen Feldern
+
+Das ist genau das, was du in Enterprise‑Projekten brauchst.

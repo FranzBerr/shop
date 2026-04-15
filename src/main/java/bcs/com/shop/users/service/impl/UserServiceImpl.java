@@ -1,89 +1,100 @@
 package bcs.com.shop.users.service.impl;
 
+import bcs.com.shop.users.domain.Address;
 import bcs.com.shop.users.domain.User;
-import bcs.com.shop.users.dto.UserRequest;
-import bcs.com.shop.users.dto.UserResponse;
+import bcs.com.shop.users.dto.*;
+import bcs.com.shop.users.mapper.AddressMapper;
 import bcs.com.shop.users.mapper.UserMapper;
 import bcs.com.shop.users.repository.UserRepository;
 import bcs.com.shop.users.service.UserService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final UserRepository userRepository;
+    private final UserRepository repository;
     private final UserMapper userMapper;
+    private final AddressMapper addressMapper;
 
-    // ======================================================
-    // GET ALL
-    // ======================================================
-    @Override
-    public List<UserResponse> findAll() {
-        return userRepository.findAll()
-                .stream()
-                .map(userMapper::toResponse)
-                .toList();
-    }
-
-    // ======================================================
-    // GET BY ID
-    // ======================================================
-    @Override
-    public Optional<UserResponse> fetchUser(Long id) {
-        return userRepository.findById(id)
-                .map(userMapper::toResponse);
+    public UserServiceImpl(UserRepository repository,
+                           UserMapper userMapper,
+                           AddressMapper addressMapper) {
+        this.repository = repository;
+        this.userMapper = userMapper;
+        this.addressMapper = addressMapper;
     }
 
     // ======================================================
     // CREATE
     // ======================================================
     @Override
-    public UserResponse create(UserRequest request) {
+    public UserResponse createUser(UserCreateRequest request) {
+
         User entity = userMapper.toEntity(request);
 
-        // Falls du role NICHT im Request hast:
-        // entity.setRole(UserRole.CUSTOMER);
+        // Address separat mappen
+        Address address = addressMapper.toEntity(request.address());
+        entity.setAddress(address);
 
-        User saved = userRepository.save(entity);
+        User saved = repository.save(entity);
+
         return userMapper.toResponse(saved);
     }
 
     // ======================================================
-    // UPDATE
+    // GET BY ID
     // ======================================================
     @Override
-    public Optional<UserResponse> update(Long id, UserRequest request) {
-        return userRepository.findById(id)
-                .map(existing -> {
-                    userMapper.updateUserFromRequest(request, existing);
-                    User updated = userRepository.save(existing);
-                    return userMapper.toResponse(updated);
-                });
+    public UserResponse getUserById(Long id) {
+        User user = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found: " + id));
+
+        return userMapper.toResponse(user);
     }
+
     // ======================================================
-    // UPDATE Patch
+    // FIND ALL
     // ======================================================
     @Override
-    public Optional<UserResponse> patch(Long id, UserRequest request) {
-        return userRepository.findById(id)
-                .map(existing -> {
-                    userMapper.updateUserFromRequest(request, existing);
-                    User updated = userRepository.save(existing);
-                    return userMapper.toResponse(updated);
-                });
+    public List<UserResponse> findAllUsers() {
+        return repository.findAll()
+                .stream()
+                .map(userMapper::toResponse)
+                .toList();
     }
+
+    // ======================================================
+    // UPDATE (PUT/PATCH)
+    // ======================================================
+    @Override
+    public UserResponse updateUser(Long id, UserUpdateRequest request) {
+
+        User existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found: " + id));
+
+        // User-Felder aktualisieren
+        userMapper.updateEntity(request, existing);
+
+        // Address-Felder aktualisieren
+        if (request.address() != null) {
+            if (existing.getAddress() == null) {
+                existing.setAddress(new Address());
+            }
+            addressMapper.updateEntity(existing.getAddress(), request.address());
+        }
+
+        User saved = repository.save(existing);
+
+        return userMapper.toResponse(saved);
+    }
+
     // ======================================================
     // DELETE
     // ======================================================
     @Override
-    public boolean delete(Long id) {
-        return userRepository.findById(id)
-                .map(user -> { userRepository.delete(user); return true; })
-                .orElse(false);
+    public void deleteUser(Long id) {
+        repository.deleteById(id);
     }
 }

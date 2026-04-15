@@ -1,21 +1,18 @@
 package bcs.com.shop.users.service;
 
-import bcs.com.shop.users.dto.UserRequest;
-import bcs.com.shop.users.dto.UserResponse;
+import bcs.com.shop.users.dto.*;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface UserService {
 
-    List<UserResponse> findAll();
+    UserResponse createUser(UserCreateRequest request);
 
-    Optional<UserResponse> fetchUser(Long id);
+    UserResponse getUserById(Long id);
 
-    UserResponse create(UserRequest request);
+    List<UserResponse> findAllUsers();
 
-    Optional<UserResponse> update(Long id, UserRequest request);
-    Optional<UserResponse> patch(Long id, UserRequest request);
+    UserResponse updateUser(Long id, UserUpdateRequest request);
 
-    boolean delete(Long id);
+    void deleteUser(Long id);
 }

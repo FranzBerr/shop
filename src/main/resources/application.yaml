@@ -3,11 +3,16 @@ server:
 spring:
   application:
     name: shop
-
+  security:
+    filter:
+      dispatcher-types: async,error,request
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
+  sql:
+    init:
+      mode: always
     properties:
       hibernate:
         format_sql: true
@@ -23,6 +28,16 @@ spring:
       enabled: true
 #      path: /h2-console
 
-# Wichtig ab Spring Boot 3/4:
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    org.springdoc: ERROR
+
+#    Spring Boot 3/4:
 # H2-Konsole wird automatisch aktiviert, wenn H2 im Classpath ist.
 # Der Pfad ist IMMER /h2-console und kann NICHT mehr geändert werden.

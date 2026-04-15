@@ -1,10 +1,9 @@
 package bcs.com.shop.users.controller;
 
-import bcs.com.shop.users.dto.UserRequest;
+import bcs.com.shop.users.dto.UserCreateRequest;
 import bcs.com.shop.users.dto.UserResponse;
+import bcs.com.shop.users.dto.UserUpdateRequest;
 import bcs.com.shop.users.service.UserService;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,71 +12,68 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/users")
-@RequiredArgsConstructor
 public class UserController {
 
-    private final UserService userService;
+    private final UserService service;
 
-    // ======================================================
-    // GET ALL
-    // ======================================================
-    @GetMapping
-    public ResponseEntity<List<UserResponse>> getAll() {
-        return ResponseEntity.ok(userService.findAll());
-    }
-
-    // ======================================================
-    // GET BY ID
-    // ======================================================
-    @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getById(@PathVariable Long id) {
-        return userService.fetchUser(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public UserController(UserService service) {
+        this.service = service;
     }
 
     // ======================================================
     // CREATE
     // ======================================================
     @PostMapping
-    public ResponseEntity<UserResponse> create(@Valid @RequestBody UserRequest request) {
-        UserResponse created = userService.create(request);
-        return ResponseEntity
-                .created(URI.create("/api/v1/users/" + created.getId()))
-                .body(created);
+    public ResponseEntity<UserResponse> createUser(@RequestBody UserCreateRequest request) {
+        UserResponse created = service.createUser(request);
+        URI location = URI.create("/api/v1/users/" + created.id());
+        return ResponseEntity.created(location).body(created);
     }
 
     // ======================================================
-    // UPDATE
+    // GET BY ID
+    // ======================================================
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getUserById(id));
+    }
+
+    // ======================================================
+    // FIND ALL
+    // ======================================================
+    @GetMapping
+    public ResponseEntity<List<UserResponse>> findAllUsers() {
+        return ResponseEntity.ok(service.findAllUsers());
+    }
+
+    // ======================================================
+    // UPDATE (PUT)
     // ======================================================
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> update(
+    public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id,
-            @Valid @RequestBody UserRequest request
+            @RequestBody UserUpdateRequest request
     ) {
-        return userService.update(id, request)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(service.updateUser(id, request));
     }
 
-//    Warum kein @Valid?  Weil bei PATCH Null‑Felder erlaubt sind (Null = nicht ändern).
+    // ======================================================
+    // PATCH
+    // ======================================================
     @PatchMapping("/{id}")
-    public ResponseEntity<UserResponse> patch(
+    public ResponseEntity<UserResponse> patchUser(
             @PathVariable Long id,
-            @RequestBody UserRequest request
+            @RequestBody UserUpdateRequest request
     ) {
-        return userService.patch(id, request)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(service.updateUser(id, request));
     }
+
     // ======================================================
     // DELETE
     // ======================================================
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        boolean deleted = userService.delete(id);
-        return deleted
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        service.deleteUser(id);
+        return ResponseEntity.noContent().build();
     }
 }
